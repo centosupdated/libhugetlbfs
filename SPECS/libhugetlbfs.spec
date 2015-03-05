@@ -1,6 +1,6 @@
 Name: libhugetlbfs
 Version: 2.16
-Release: 7%{?dist}
+Release: 11%{?dist}
 Summary: A library which provides easy access to huge pages of memory
 Group: System Environment/Libraries
 License: LGPLv2+
@@ -11,6 +11,11 @@ Patch1: libhugetlbfs-2.15-fortify.patch
 Patch2: libhugetlbfs-2.16-misalign_test.patch
 Patch3: libhugetlbfs-2.17-aarch64.patch
 Patch4: libhugetlbfs-2.16-makefile_cflags.patch
+Patch5: libhugetlbfs-2.16-makefile_segments.patch
+Patch6: libhugetlbfs-2.16-mounts_warning.patch
+Patch7: libhugetlbfs-2.16-ppc64le-support.patch
+Patch8: libhugetlbfs-2.16-plt_extrasz_fix.patch
+Patch9: libhugetlbfs-2.16-map_high_truncate.patch
 BuildRequires: glibc-devel
 BuildRequires: glibc-static
 
@@ -48,8 +53,15 @@ pool size control. pagesize lists page sizes available on the machine.
 %patch2 -p1 -b .misalign_test
 %patch3 -p1 -b .aarch64
 %patch4 -p1 -b .makefile_cflags
+%patch5 -p1 -b .makefile_segments
+%patch6 -p1 -b .mounts_warning
+%patch7 -p1 -b .ppc64le_support
+%patch8 -p1 -b .plt_extrasz_fix
+%patch9 -p1 -b .map_high_truncate
 
 %build
+ln -s sys-elf64ppc.S sys-elf64lppc.S
+ln -s elf64ppc.c elf64lppc.c
 # Parallel builds are not reliable
 make BUILDTYPE=NATIVEONLY
 
@@ -109,6 +121,19 @@ rm -fr $RPM_BUILD_ROOT/%{_sbindir}/
 %exclude /usr/lib/perl5/TLBC
 
 %changelog
+* Mon Dec 15 2014 Petr Holasek <pholasek@redhat.com> - 2.16-11
+- map_high_truncate_2 test fix (#1161677)
+
+* Thu Nov 06 2014 Petr Holasek <pholasek@redhat.com> - 2.16-10
+- fix plt_extrasz() always returning 0 on ppc64le (#1160217)
+
+* Wed Aug 13 2014 Petr Holasek <pholasek@redhat.com> - 2.16-9
+- ppc64le support (#1125576)
+
+* Tue Jul 29 2014 Petr Holasek <pholasek@redhat.com> - 2.16-8
+- Fixed malloc failures in testsuite
+- Fixed warning when /etc/mtab is symlink
+
 * Mon Mar 03 2014 Petr Holasek <pholasek@redhat.com> - 2.16-7
 - Compiling with -fstack-protector-strong flag (#1070772)
 
