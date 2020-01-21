@@ -1,29 +1,11 @@
 Name: libhugetlbfs
 Version: 2.21
-Release: 3%{?dist}
+Release: 12%{?dist}
 Summary: A library which provides easy access to huge pages of memory
-
 Group: System Environment/Libraries
 License: LGPLv2+
 URL: https://github.com/libhugetlbfs/libhugetlbfs
 Source0: https://github.com/%{name}/%{name}/releases/download/%{version}/%{name}-%{version}.tar.gz
-
-# Patch0: build flags adjusts to build in stricter RHEL-8 buildroots
-Patch0: build_flags.patch
-# Patch1: huge_page_setup_helper.py Python3 conversion
-# Upstream tickets:
-# Fedora: https://bugzilla.redhat.com/show_bug.cgi?id=1598570
-# libhugetlbfs: https://github.com/libhugetlbfs/libhugetlbfs/issues/35
-Patch1: huge_page_setup_helper-python3-convert.patch
-# Downstream patch for further Python3 conversion RHBZ#1620250
-Patch2: run_tests-python3-convert.patch
-# Downstream patch testcases to avoid bogus annoying failures
-# RHBZ#1611780 && RHBZ#1611782
-Patch3: 0001-testutils-fix-range_is_mapped.patch
-Patch4: 0002-stack_grow_into_huge-don-t-clobber-existing-mappings.patch
-# RHBZ#1628794 undersized SHMMAX when running on aarch64
-# https://github.com/libhugetlbfs/libhugetlbfs/issues/39
-Patch5: tests_shm-perms_adjust_max_segment_size_for_bigger_hugepages.patch
 
 BuildRequires: glibc-devel
 BuildRequires: glibc-static
@@ -31,6 +13,55 @@ BuildRequires: python3-devel
 BuildRequires: execstack
 
 %define ldscriptdir %{_datadir}/%{name}/ldscripts
+
+# Patch0: build flags adjusts to build in stricter RHEL-8 buildroots
+Patch0: build_flags.patch
+# Downstream patch testcases to avoid bogus annoying failures
+# RHBZ#1611780 && RHBZ#1611782
+Patch1: 0001-testutils-fix-range_is_mapped.patch
+Patch2: 0002-stack_grow_into_huge-don-t-clobber-existing-mappings.patch
+# RHBZ#1628794 undersized SHMMAX when running on aarch64
+# https://github.com/libhugetlbfs/libhugetlbfs/issues/39
+Patch3: tests_shm-perms_adjust_max_segment_size_for_bigger_hugepages.patch
+# Downstream fix for Covscan CI error.
+Patch4: elflink-return-type-fix.patch
+# Downstream patches to remove an IA-64 target leftover that breaks the
+# tests install and fix run_tests.py path for hugeadm tool call
+Patch5: tests-makefile-fix.patch
+Patch6: tests-run_tests-fix-hugeadm-path.patch
+
+# Upstream follow-ups for libhugetlbfs-2.21
+Patch50: 0001-tests-Add-utility-to-check-for-a-minimum-number-of-o.patch
+Patch51: 0002-tests-slbpacaflush-Use-online-cpus-only.patch
+Patch52: 0003-tests-alloc-instantiate-race-Use-online-cpus-only.patch
+Patch53: 0004-tests-task-size-overrun-Make-test-faster-on-powerpc6.patch
+Patch54: 0005-tests-truncate-above-4GB-Skip-if-truncation-point-is.patch
+Patch55: 0006-tests-map-high-truncate-2-Skip-if-truncation-point-i.patch
+Patch56: 0007-morecore-tests-Run-tests-only-for-default-huge-page-.patch
+Patch57: 0008-hugeutils-Make-writing-a-ulong-to-a-file-more-reliab.patch
+Patch58: 0009-tests-Add-utility-to-check-if-huge-pages-are-giganti.patch
+Patch59: 0010-tests-counters-Skip-if-using-gigantic-huge-pages.patch
+Patch60: 0011-hugeutils-Add-utility-to-check-if-slices-are-support.patch
+Patch61: 0012-tests-brk-near-huge-Fix-next-chunk-computation-for-p.patch
+Patch62: 0013-elflink-Fix-program-header-address-calculation.patch
+Patch63: 0014-elflink-powerpc64-Use-slices-based-on-MMU-type.patch
+Patch64: 0015-ld.hugetlbfs-powerpc64-Add-support-for-different-hug.patch
+Patch65: 0016-elflink-tests-Run-tests-only-for-default-huge-page-s.patch
+Patch66: 0017-tests-Update-utility-to-get-free-and-total-huge-page.patch
+Patch67: 0018-mmap-tests-Run-tests-with-correct-huge-page-count.patch
+Patch68: 0019-Be-explicit-about-using-Python2-in-the-test-script.patch
+Patch69: 0020-Switch-test-runner-script-to-print-function.patch
+Patch70: 0021-Remove-backtick-operator-from-test-runner-script.patch
+Patch71: 0022-tests-Avoid-old-style-except-syntax-in-the-test-runn.patch
+Patch72: 0023-tests-Avoid-explicit-type-comparison-in-runner-scrip.patch
+Patch73: 0024-tests-Explicitly-decode-subprocess-output.patch
+Patch74: 0025-tests-Use-modern-style-division-in-runner-script.patch
+Patch75: 0026-tests-Switch-test-runner-to-Python3.patch
+Patch76: 0027-tests-Improve-TASK_SIZE-detection-in-task-size-overr.patch
+Patch77: 0028-Remove-man-page-for-cpupcstat.patch
+Patch78: 0029-Fix-spelling-of-khugepaged-options-in-hugeadm.patch
+Patch79: 0030-Makefile-Remove-cpupcstat-from-man-page-target.patch
+Patch80: 0031-tests-noresv-preserve-resv-page-Fix-failure-in-case-.patch
 
 %description
 libhugetlbfs is a library which provides easy access to huge pages of memory.
@@ -57,38 +88,80 @@ segment remapping behavior. hugectl sets environment variables for using huge
 pages and then execs the target program. hugeadm gives easy access to huge page
 pool size control. pagesize lists page sizes available on the machine.
 
+%package tests
+Summary:	Test cases to help on validating the library environment
+Group:		Development/Libraries
+Requires:	%{name}-utils = %{version}-%{release}
+%description tests
+This packages contains a number of testcases that will help developers
+to verify the libhugetlbfs functionality and validate the library.
+
 %prep
 %setup -q -n %{name}-%{version}
+# apply upstream patchset first
+%patch50 -p1
+%patch51 -p1
+%patch52 -p1
+%patch53 -p1
+%patch54 -p1
+%patch55 -p1
+%patch56 -p1
+%patch57 -p1
+%patch58 -p1
+%patch59 -p1
+%patch60 -p1
+%patch61 -p1
+%patch62 -p1
+%patch63 -p1
+%patch64 -p1
+%patch65 -p1
+%patch66 -p1
+%patch67 -p1
+%patch68 -p1
+%patch69 -p1
+%patch70 -p1
+%patch71 -p1
+%patch72 -p1
+%patch73 -p1
+%patch74 -p1
+%patch75 -p1
+%patch76 -p1
+%patch77 -p1
+%patch78 -p1
+%patch79 -p1
+%patch80 -p1
+# downstream patches
 %patch0 -p1
 %patch1 -p1
 %patch2 -p1
 %patch3 -p1
 %patch4 -p1
 %patch5 -p1
+%patch6 -p1
+
 pathfix.py -i %{__python3} -pn huge_page_setup_helper.py \
                                       tests/run_tests.py
 
 %build
 %set_build_flags
 # Parallel builds are not reliable
-make BUILDTYPE=NATIVEONLY V=1
+make all BUILDTYPE=NATIVEONLY V=1
 
 %install
 make install PREFIX=%{_prefix} DESTDIR=$RPM_BUILD_ROOT LDSCRIPTDIR=%{ldscriptdir} BUILDTYPE=NATIVEONLY
 make install-helper PREFIX=%{_prefix} DESTDIR=$RPM_BUILD_ROOT LDSCRIPTDIR=%{ldscriptdir} BUILDTYPE=NATIVEONLY
+make install-tests PREFIX=%{_prefix} DESTDIR=$RPM_BUILD_ROOT LDSCRIPTDIR=%{ldscriptdir} BUILDTYPE=NATIVEONLY
 mkdir -p -m755 $RPM_BUILD_ROOT%{_sysconfdir}/security/limits.d
 touch $RPM_BUILD_ROOT%{_sysconfdir}/security/limits.d/hugepages.conf
 
 # clear execstack flag
 execstack --clear-execstack %{buildroot}/%{_libdir}/libhugetlbfs.so
+execstack --clear-execstack %{buildroot}/%{_libdir}/libhugetlbfs_privutils.so
 
 # remove statically built libraries:
 rm -f $RPM_BUILD_ROOT/%{_libdir}/*.a
 # remove unused sbin directory
 rm -fr $RPM_BUILD_ROOT/%{_sbindir}/
-
-# fix up dangling symlink warnings on RPMDiff
-rm -f %{buildroot}/%{_libdir}/libhugetlbfs_privutils.so
 
 %post -p /sbin/ldconfig
 
@@ -96,10 +169,10 @@ rm -f %{buildroot}/%{_libdir}/libhugetlbfs_privutils.so
 
 %files
 %{_libdir}/libhugetlbfs.so*
+%{_libdir}/libhugetlbfs_privutils.so*
 %{_datadir}/%{name}/
 %{_mandir}/man7/libhugetlbfs.7.gz
 %ghost %config(noreplace) %{_sysconfdir}/security/limits.d/hugepages.conf
-%exclude %{_libdir}/libhugetlbfs_privutils.so
 %doc README HOWTO LGPL-2.1 NEWS
 
 %files devel
@@ -134,7 +207,18 @@ rm -f %{buildroot}/%{_libdir}/libhugetlbfs_privutils.so
 %exclude %{_mandir}/man8/cpupcstat.8.gz
 %exclude %{_libdir}/perl5/TLBC
 
+%files tests
+%{_libdir}/libhugetlbfs
+
 %changelog
+* Tue Oct 29 2019 Rafael Aquini <aquini@redhat.com> - 2.21-12
+- Fix: Introduce libhugetlbfs-tests subpkg for CI tests (1688930)
+- trim repetitive changelogs for interim debug builds
+
+* Mon Oct 28 2019 Rafael Aquini <aquini@redhat.com> - 2.21-4
+- Fix: task-size-overrun hung over 8 hours on ppc64le (1737370)
+- Introduce libhugetlbfs-tests subpkg for CI tests (1688930)
+
 * Tue Apr  2 2019 Rafael Aquini <aquini@redhat.com> - 2.21-3
 - Fix: Adding CI gating basic infrastructure (1680621)
 
