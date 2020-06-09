@@ -1,6 +1,6 @@
 Name: libhugetlbfs
 Version: 2.21
-Release: 16%{?dist}
+Release: 17%{?dist}
 Summary: A library which provides easy access to huge pages of memory
 Group: System Environment/Libraries
 License: LGPLv2+
@@ -38,6 +38,10 @@ Patch7: huge_page_setup_helper-python3-convert.patch
 # Fixes for downstream COVSCAN and RPMDiff execshield complaints:
 Patch8: tests-fix-covscan-SHELLCHECK_WARNING-complaints.patch
 Patch9: tests-include-missing-LDFLAGS-to-make-targets.patch
+# Patch10: RHBZ#1832243 "hugeadm: ERROR: Invalid group specification (-1)" fix
+# upstream pull request
+# https://github.com/libhugetlbfs/libhugetlbfs/pull/48/commits/e7b3e6817421763eee37cb35ef8627bdd37a3690
+Patch10: 0001-wait-child-with-os-wait.patch
 
 # Upstream follow-ups for libhugetlbfs-2.21
 Patch50: 0001-tests-Add-utility-to-check-for-a-minimum-number-of-o.patch
@@ -150,6 +154,7 @@ to verify the libhugetlbfs functionality and validate the library.
 %patch7 -p1
 %patch8 -p1
 %patch9 -p1
+%patch10 -p1
 
 pathfix.py -i %{__python3} -pn huge_page_setup_helper.py \
                                       tests/run_tests.py
@@ -224,6 +229,9 @@ rm -fr $RPM_BUILD_ROOT/%{_sbindir}/
 %{_libdir}/libhugetlbfs
 
 %changelog
+* Tue May 26 2020 Rafael Aquini <aquini@redhat.com> - 2.21-17
+- hugeadm: "ERROR: Invalid group specification" fix (1832243)
+
 * Mon Apr 13 2020 Rafael Aquini <aquini@redhat.com> - 2.21-16
 - libhugetlbfs-tests: harden the testcases to satisfy EXECSHIELD RPMDiff checks (1785296)
 
